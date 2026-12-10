@@ -1,0 +1,81 @@
+# db storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name:  dbpvc
+spec:
+  accessModes: [ "ReadWriteOnce" ]
+  resources:
+    requests:
+      storage: 1Gi
+
+
+
+---
+
+# db deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dbdeploy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app:  db
+    spec:
+      containers:
+        - name: postgres
+          image:   postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: dbuser
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: dbpass
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: dbname
+          volumeMounts:
+            - name: dbdata
+              mountPath: /var/lib/postgresql/data
+            - name: initvol
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: dbdata
+          persistentVolumeClaim:
+            claimName: dbpvc
+        - name: initvol
+          configMap:
+            name: initscript
+
+
+---
+
+
+# db service
+apiVersion: v1
+kind: Service
+metadata:
+  name: dbservice
+spec:
+  selector:
+    app: db
+  ports:
+    - port: 5432
+      targetPort: 5432

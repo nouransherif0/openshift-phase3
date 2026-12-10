@@ -1,0 +1,121 @@
+# userservice image
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name:  userimg
+
+
+---
+
+# build userservice from git
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: userbuild
+spec:
+  source:
+    type: Git
+    git:
+      uri:   https://github.com/nouransherif0/openshift-phase3.git
+      ref: main
+    contextDir: backend/userservice
+  strategy:
+    type: Source
+    sourceStrategy:
+      from:
+        kind: ImageStreamTag
+        namespace: openshift
+        name:  nodejs:20-ubi9
+  output:
+    to:
+      kind: ImageStreamTag
+      name: userimg:latest
+  triggers:
+    - type: ConfigChange
+
+
+---
+
+
+# userservice deploy
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: userdeploy
+  annotations:
+    image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"userimg:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"usersvc\")].image"}]'
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: usersvc
+  template:
+    metadata:
+      labels:
+        app:  usersvc
+    spec:
+      containers:
+        - name: usersvc
+          image: userimg:latest
+          ports:
+            - containerPort: 5001
+          env:
+            - name: PORT
+              value: "5001"
+            - name: DBHOST
+              value:  dbservice
+            - name: DBPORT
+              value: "5432"
+            - name: DBUSER
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: dbuser
+            - name: DBPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: dbpass
+            - name: DBNAME
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: dbname
+            - name: SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: jwtsecret
+
+
+---
+
+# userservice service
+apiVersion: v1
+kind: Service
+metadata:
+  name: usersvc
+spec:
+  selector:
+    app: usersvc
+  ports:
+    - port: 5001
+      targetPort: 5001
+
+
+---
+
+# userservice route
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name:  userroute
+spec:
+  to:
+    kind: Service
+    name: usersvc
+  port:
+    targetPort: 5001
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

@@ -1,0 +1,122 @@
+# orderservice image
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: orderimg
+
+
+---
+
+
+# build orderservice from git
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name:  orderbuild
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/nouransherif0/openshift-phase3.git
+      ref:  main
+    contextDir: backend/orderservice
+  strategy:
+    type: Source
+    sourceStrategy:
+      from:
+        kind: ImageStreamTag
+        namespace: openshift
+        name: nodejs:20-ubi9
+  output:
+    to:
+      kind: ImageStreamTag
+      name: orderimg:latest
+  triggers:
+    - type: ConfigChange
+
+
+---
+
+# orderservice deploy
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orderdeploy
+  annotations:
+    image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"orderimg:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"ordersvc\")].image"}]'
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app:  ordersvc
+  template:
+    metadata:
+      labels:
+        app: ordersvc
+    spec:
+      containers:
+        - name: ordersvc
+          image: orderimg:latest
+          ports:
+            - containerPort: 5002
+          env:
+            - name: PORT
+              value: "5002"
+            - name: DBHOST
+              value: dbservice
+            - name: DBPORT
+              value: "5432"
+            - name: DBUSER
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: dbuser
+            - name: DBPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: dbpass
+            - name: DBNAME
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: dbname
+            - name: SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: dbsecret
+                  key: jwtsecret
+
+
+---
+
+
+# orderservice service
+apiVersion: v1
+kind: Service
+metadata:
+  name: ordersvc
+spec:
+  selector:
+    app: ordersvc
+  ports:
+    - port: 5002
+      targetPort: 5002
+
+
+---
+
+# orderservice route
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: orderroute
+spec:
+  to:
+    kind: Service
+    name: ordersvc
+  port:
+    targetPort: 5002
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
