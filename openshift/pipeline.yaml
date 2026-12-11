@@ -1,0 +1,36 @@
+
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: start-s2i-build
+spec:
+  params:
+    - name: BUILD_CONFIG
+      type: string
+  steps:
+    - name: start-build
+      image: registry.redhat.io/openshift4/ose-cli:latest
+      script: |
+        oc start-build $(params.BUILD_CONFIG) --follow
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: backend-s2i-pipeline
+spec:
+  tasks:
+    - name: build-user-service
+      taskRef:
+        name: start-s2i-build
+      params:
+        - name: BUILD_CONFIG
+          value: userbuild
+
+    - name: build-order-service
+      runAfter:
+        - build-user-service
+      taskRef:
+        name: start-s2i-build
+      params:
+        - name: BUILD_CONFIG
+          value: orderbuild

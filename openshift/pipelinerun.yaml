@@ -1,0 +1,10 @@
+
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: backend-s2i-run-
+spec:
+  pipelineRef:
+    name: backend-s2i-pipeline
+  taskRunTemplate:
+    serviceAccountName: pipeline
