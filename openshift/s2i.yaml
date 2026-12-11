@@ -1,0 +1,44 @@
+
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: userbuild
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/nouransherif0/openshift-phase3.git
+    contextDir: backend/userservice
+  strategy:
+    type: Source
+    sourceStrategy:
+      from:
+        kind: ImageStreamTag
+        name: nodejs:20-ubi9
+        namespace: openshift
+  output:
+    to:
+      kind: ImageStreamTag
+      name: userimg:latest
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: orderbuild
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/nouransherif0/openshift-phase3.git
+    contextDir: backend/orderservice
+  strategy:
+    type: Source
+    sourceStrategy:
+      from:
+        kind: ImageStreamTag
+        name: nodejs:20-ubi9
+        namespace: openshift
+  output:
+    to:
+      kind: ImageStreamTag
+      name: orderimg:latest

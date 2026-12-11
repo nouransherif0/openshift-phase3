@@ -1,40 +1,3 @@
-# userservice image
-apiVersion: image.openshift.io/v1
-kind: ImageStream
-metadata:
-  name:  userimg
-
-
----
-
-# build userservice from git
-apiVersion: build.openshift.io/v1
-kind: BuildConfig
-metadata:
-  name: userbuild
-spec:
-  source:
-    type: Git
-    git:
-      uri:   https://github.com/nouransherif0/openshift-phase3.git
-      ref: main
-    contextDir: backend/userservice
-  strategy:
-    type: Source
-    sourceStrategy:
-      from:
-        kind: ImageStreamTag
-        namespace: openshift
-        name:  nodejs:20-ubi9
-  output:
-    to:
-      kind: ImageStreamTag
-      name: userimg:latest
-  triggers:
-    - type: ConfigChange
-
-
----
 
 
 # userservice deploy
@@ -87,35 +50,3 @@ spec:
                   name: dbsecret
                   key: jwtsecret
 
-
----
-
-# userservice service
-apiVersion: v1
-kind: Service
-metadata:
-  name: usersvc
-spec:
-  selector:
-    app: usersvc
-  ports:
-    - port: 5001
-      targetPort: 5001
-
-
----
-
-# userservice route
-apiVersion: route.openshift.io/v1
-kind: Route
-metadata:
-  name:  userroute
-spec:
-  to:
-    kind: Service
-    name: usersvc
-  port:
-    targetPort: 5001
-  tls:
-    termination: edge
-    insecureEdgeTerminationPolicy: Redirect

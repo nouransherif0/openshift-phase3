@@ -13,12 +13,12 @@ export const getStoredUser = getuser ;
 
 
 export const userapi = axios.create({
-  baseURL: "http://localhost:5001/api"
-}) ;
+  baseURL: "https://user-route-haninnyassinn23-dev.apps.rm2.thpm.p1.openshiftapps.com/api"
+});
 
 export const orderapi = axios.create({
-   baseURL: "http://localhost:5002/api"
-})
+  baseURL: "https://order-route-haninnyassinn23-dev.apps.rm2.thpm.p1.openshiftapps.com/api"
+});
 
 
 // add token to orders

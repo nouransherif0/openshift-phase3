@@ -1,0 +1,45 @@
+
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: user-route
+spec:
+  to:
+    kind: Service
+    name: usersvc
+    weight: 100
+  port:
+    targetPort: 5001
+  tls:
+    termination: edge
+  wildcardPolicy: None
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: order-route
+spec:
+  to:
+    kind: Service
+    name: ordersvc
+    weight: 100
+  port:
+    targetPort: 5002
+  tls:
+    termination: edge
+  wildcardPolicy: None
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: frontend
+spec:
+  to:
+    kind: Service
+    name: frontend
+    weight: 100
+  port:
+    targetPort: 8080
+  tls:
+    termination: edge
+  wildcardPolicy: None
